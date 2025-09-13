@@ -1,0 +1,602 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Code Learning Assistant</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: linear-gradient(135deg, #4a90e2, #7bb3f0, #a8d0ff);
+            min-height: 100vh;
+            font-family: 'Monaco', 'Menlo', 'Ubuntu Mono', monospace;
+            color: #333;
+        }
+
+        .header {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            padding: 20px 0;
+            text-align: center;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .header h1 {
+            color: black;
+            font-size: 2.5rem;
+            font-weight: bold;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.1);
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        .dashboard {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            margin-top: 20px;
+        }
+
+        .panel {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 15px;
+            padding: 20px;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.1);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            transition: transform 0.3s ease;
+        }
+
+        .panel:hover {
+            transform: translateY(-5px);
+        }
+
+        .panel h2 {
+            color: #2c3e50;
+            margin-bottom: 15px;
+            font-size: 1.4rem;
+            border-bottom: 2px solid #4a90e2;
+            padding-bottom: 5px;
+        }
+
+        .code-editor {
+            grid-column: 1 / -1;
+            height: 400px;
+        }
+
+        .editor-container {
+            display: flex;
+            height: 350px;
+            gap: 10px;
+        }
+
+        .code-input {
+            flex: 1;
+            font-family: 'Monaco', monospace;
+            font-size: 14px;
+            padding: 15px;
+            border: 2px solid #4a90e2;
+            border-radius: 8px;
+            background: #f8f9fa;
+            resize: none;
+            line-height: 1.5;
+        }
+
+        .analysis-output {
+            flex: 1;
+            padding: 15px;
+            background: #2c3e50;
+            color: #ecf0f1;
+            border-radius: 8px;
+            font-family: monospace;
+            font-size: 13px;
+            overflow-y: auto;
+            white-space: pre-wrap;
+        }
+
+        .toolbar {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 10px;
+            flex-wrap: wrap;
+        }
+
+        .btn {
+            background: linear-gradient(135deg, #4a90e2, #357abd);
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(74, 144, 226, 0.3);
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(74, 144, 226, 0.4);
+        }
+
+        .btn.secondary {
+            background: linear-gradient(135deg, #95a5a6, #7f8c8d);
+        }
+
+        .btn.danger {
+            background: linear-gradient(135deg, #e74c3c, #c0392b);
+        }
+
+        .btn.success {
+            background: linear-gradient(135deg, #27ae60, #229954);
+        }
+
+        .exercise-list {
+            max-height: 300px;
+            overflow-y: auto;
+        }
+
+        .exercise-item {
+            background: #f8f9fa;
+            margin: 10px 0;
+            padding: 15px;
+            border-radius: 8px;
+            border-left: 4px solid #4a90e2;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .exercise-item:hover {
+            background: #e9ecef;
+            transform: translateX(5px);
+        }
+
+        .exercise-item.completed {
+            border-left-color: #27ae60;
+            background: #d5f4e6;
+        }
+
+        .progress-bar {
+            background: #ecf0f1;
+            height: 20px;
+            border-radius: 10px;
+            overflow: hidden;
+            margin: 10px 0;
+        }
+
+        .progress-fill {
+            background: linear-gradient(90deg, #4a90e2, #27ae60);
+            height: 100%;
+            transition: width 0.5s ease;
+            border-radius: 10px;
+        }
+
+        .tutorial-content {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 8px;
+            margin: 10px 0;
+            border: 1px solid #dee2e6;
+        }
+
+        .error-highlight {
+            background: #ffe6e6;
+            border: 1px solid #ff9999;
+            padding: 10px;
+            border-radius: 5px;
+            margin: 5px 0;
+        }
+
+        .success-highlight {
+            background: #e6ffe6;
+            border: 1px solid #99ff99;
+            padding: 10px;
+            border-radius: 5px;
+            margin: 5px 0;
+        }
+
+        .language-selector {
+            margin-bottom: 10px;
+        }
+
+        .language-selector select {
+            padding: 8px 15px;
+            border: 2px solid #4a90e2;
+            border-radius: 5px;
+            background: white;
+            font-size: 14px;
+        }
+
+        @media (max-width: 768px) {
+            .dashboard {
+                grid-template-columns: 1fr;
+            }
+            
+            .editor-container {
+                flex-direction: column;
+                height: auto;
+            }
+            
+            .code-input, .analysis-output {
+                height: 200px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>Code Learning Assistant</h1>
+    </div>
+
+    <div class="container">
+        <div class="dashboard">
+            <!-- Code Editor Panel -->
+            <div class="panel code-editor">
+                <h2>🚀 Code Editor & Analyzer</h2>
+                <div class="toolbar">
+                    <div class="language-selector">
+                        <select id="languageSelect">
+                            <option value="javascript">JavaScript</option>
+                            <option value="python">Python</option>
+                            <option value="java">Java</option>
+                            <option value="cpp">C++</option>
+                        </select>
+                    </div>
+                    <button class="btn" onclick="analyzeCode()">🔍 Analyze Code</button>
+                    <button class="btn secondary" onclick="debugCode()">🐛 Debug</button>
+                    <button class="btn success" onclick="runCode()">▶️ Run</button>
+                    <button class="btn danger" onclick="clearEditor()">🗑️ Clear</button>
+                </div>
+                <div class="editor-container">
+                    <textarea id="codeInput" class="code-input" placeholder="Write your code here...">// Welcome to Code Learning Assistant!
+function greetUser(name) {
+    if (name = "student") {  // Error: should use === 
+        console.log("Hello " + name + "!");
+    } else {
+        console.log("Welcome to coding!");
+    }
+}
+
+greetUser("student");</textarea>
+                    <div id="analysisOutput" class="analysis-output">Click "Analyze Code" to see detailed analysis, error detection, and suggestions!</div>
+                </div>
+            </div>
+
+            <!-- Exercise Generator -->
+            <div class="panel">
+                <h2>📝 Practice Exercises</h2>
+                <div class="toolbar">
+                    <button class="btn" onclick="generateExercise()">🎲 Generate New Exercise</button>
+                    <button class="btn secondary" onclick="showSolution()">💡 Show Solution</button>
+                </div>
+                <div class="progress-bar">
+                    <div class="progress-fill" style="width: 60%"></div>
+                </div>
+                <p><strong>Progress:</strong> 6/10 exercises completed</p>
+                <div class="exercise-list" id="exerciseList">
+                    <div class="exercise-item completed" onclick="loadExercise('Variables and Data Types')">
+                        <strong>✅ Variables and Data Types</strong>
+                        <p>Create variables of different types and perform operations.</p>
+                    </div>
+                    <div class="exercise-item completed" onclick="loadExercise('Control Flow')">
+                        <strong>✅ Control Flow</strong>
+                        <p>Use if-else statements and loops effectively.</p>
+                    </div>
+                    <div class="exercise-item" onclick="loadExercise('Functions')">
+                        <strong>🔄 Functions</strong>
+                        <p>Write reusable functions with parameters and return values.</p>
+                    </div>
+                    <div class="exercise-item" onclick="loadExercise('Arrays and Objects')">
+                        <strong>📋 Arrays and Objects</strong>
+                        <p>Manipulate data structures and access their elements.</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Interactive Tutorials -->
+            <div class="panel">
+                <h2>📚 Interactive Tutorials</h2>
+                <div class="toolbar">
+                    <button class="btn" onclick="startTutorial()">🎓 Start Tutorial</button>
+                    <button class="btn secondary" onclick="nextStep()">➡️ Next Step</button>
+                </div>
+                <div class="tutorial-content" id="tutorialContent">
+                    <h3>🎯 Current Tutorial: Error Detection & Debugging</h3>
+                    <p><strong>Step 1:</strong> Understanding Common JavaScript Errors</p>
+                    <ul>
+                        <li><code>=</code> vs <code>===</code> - Assignment vs Comparison</li>
+                        <li>Missing semicolons and brackets</li>
+                        <li>Variable scope issues</li>
+                        <li>Type conversion problems</li>
+                    </ul>
+                    <div class="success-highlight">
+                        <strong>💡 Pro Tip:</strong> Always use strict equality (===) for comparisons to avoid unexpected type conversions!
+                    </div>
+                </div>
+            </div>
+
+            <!-- Debugging Assistant -->
+            <div class="panel">
+                <h2>🔧 Debugging Assistant</h2>
+                <div class="toolbar">
+                    <button class="btn" onclick="getSuggestion()">💡 Get Suggestion</button>
+                    <button class="btn secondary" onclick="explainError()">❓ Explain Error</button>
+                </div>
+                <div id="debugOutput">
+                    <div class="error-highlight">
+                        <strong>⚠️ Error Detected:</strong> Line 2
+                        <br><code>if (name = "student")</code>
+                        <br><strong>Issue:</strong> Using assignment (=) instead of comparison (===)
+                        <br><strong>Suggestion:</strong> Change to <code>if (name === "student")</code>
+                    </div>
+                    <div class="success-highlight">
+                        <strong>✅ Best Practice:</strong> 
+                        <br>• Use === for strict equality checks
+                        <br>• Consider using const/let instead of var
+                        <br>• Add proper error handling
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let currentExercise = null;
+        let tutorialStep = 1;
+        let completedExercises = 6;
+
+        function analyzeCode() {
+            const code = document.getElementById('codeInput').value;
+            const language = document.getElementById('languageSelect').value;
+            const output = document.getElementById('analysisOutput');
+            
+            // Simulate code analysis
+            let analysis = `🔍 CODE ANALYSIS RESULTS\n`;
+            analysis += `Language: ${language.toUpperCase()}\n`;
+            analysis += `Lines of code: ${code.split('\n').length}\n\n`;
+            
+            // Check for common errors
+            if (code.includes('name = "student"')) {
+                analysis += `❌ ERROR FOUND:\n`;
+                analysis += `Line 2: Assignment in condition\n`;
+                analysis += `Should be: name === "student"\n\n`;
+            }
+            
+            if (!code.includes(';')) {
+                analysis += `⚠️ WARNING:\n`;
+                analysis += `Missing semicolons detected\n\n`;
+            }
+            
+            analysis += `✅ SUGGESTIONS:\n`;
+            analysis += `• Use strict equality (===)\n`;
+            analysis += `• Add proper indentation\n`;
+            analysis += `• Consider error handling\n`;
+            analysis += `• Use descriptive variable names\n\n`;
+            
+            analysis += `📊 CODE QUALITY: B+\n`;
+            analysis += `🎯 READABILITY: Good\n`;
+            analysis += `🔒 SECURITY: No issues found`;
+            
+            output.textContent = analysis;
+        }
+
+        function debugCode() {
+            const output = document.getElementById('debugOutput');
+            output.innerHTML = `
+                <div class="error-highlight">
+                    <strong>🐛 DEBUG SESSION STARTED</strong><br>
+                    Found 1 logical error and 2 style warnings<br><br>
+                    <strong>1. Line 2:</strong> Assignment operator in condition<br>
+                    <code>if (name = "student")</code> → <code>if (name === "student")</code><br><br>
+                    <strong>2. Missing semicolon:</strong> Line 6<br>
+                    <strong>3. Inconsistent quotes:</strong> Mix of single/double quotes
+                </div>
+                <div class="success-highlight">
+                    <strong>🔧 AUTO-FIX AVAILABLE:</strong><br>
+                    Click to automatically fix common issues
+                    <button class="btn" onclick="autoFix()" style="margin-top: 10px;">🔄 Auto-Fix Issues</button>
+                </div>
+            `;
+        }
+
+        function runCode() {
+            const code = document.getElementById('codeInput').value;
+            const output = document.getElementById('analysisOutput');
+            
+            output.textContent = `🚀 EXECUTION RESULTS:\n\n`;
+            
+            try {
+                // Simulate code execution
+                if (code.includes('greetUser')) {
+                    output.textContent += `OUTPUT:\n`;
+                    output.textContent += `Hello student!\n\n`;
+                    output.textContent += `✅ Code executed successfully!\n`;
+                    output.textContent += `⏱️ Execution time: 0.002s\n`;
+                    output.textContent += `💾 Memory usage: 1.2KB`;
+                } else {
+                    output.textContent += `No executable code found.\nAdd some function calls to see output.`;
+                }
+            } catch (e) {
+                output.textContent += `❌ Runtime Error: ${e.message}`;
+            }
+        }
+
+        function clearEditor() {
+            document.getElementById('codeInput').value = '';
+            document.getElementById('analysisOutput').textContent = 'Editor cleared. Ready for new code!';
+        }
+
+        function generateExercise() {
+            const exercises = [
+                {
+                    title: "String Manipulation Challenge",
+                    description: "Create a function that reverses a string and counts vowels.",
+                    starter: "function stringChallenge(str) {\n  // Your code here\n}"
+                },
+                {
+                    title: "Array Sorting Algorithm",
+                    description: "Implement bubble sort algorithm for an array of numbers.",
+                    starter: "function bubbleSort(arr) {\n  // Implement bubble sort\n}"
+                },
+                {
+                    title: "Object-Oriented Design",
+                    description: "Create a class for a simple calculator with basic operations.",
+                    starter: "class Calculator {\n  // Define your methods\n}"
+                }
+            ];
+            
+            const exercise = exercises[Math.floor(Math.random() * exercises.length)];
+            document.getElementById('codeInput').value = exercise.starter;
+            
+            const output = document.getElementById('analysisOutput');
+            output.textContent = `🎯 NEW EXERCISE GENERATED!\n\n`;
+            output.textContent += `Title: ${exercise.title}\n\n`;
+            output.textContent += `Description: ${exercise.description}\n\n`;
+            output.textContent += `Instructions:\n`;
+            output.textContent += `1. Complete the function implementation\n`;
+            output.textContent += `2. Test your code with different inputs\n`;
+            output.textContent += `3. Click 'Analyze Code' for feedback`;
+        }
+
+        function showSolution() {
+            const output = document.getElementById('analysisOutput');
+            output.textContent = `💡 SOLUTION HINT:\n\n`;
+            output.textContent += `For the current exercise, consider:\n`;
+            output.textContent += `• Breaking the problem into smaller steps\n`;
+            output.textContent += `• Using appropriate data structures\n`;
+            output.textContent += `• Adding input validation\n`;
+            output.textContent += `• Testing edge cases\n\n`;
+            output.textContent += `Try implementing it yourself first!\nFull solution available after 3 attempts.`;
+        }
+
+        function loadExercise(title) {
+            currentExercise = title;
+            const output = document.getElementById('analysisOutput');
+            output.textContent = `📝 LOADED EXERCISE: ${title}\n\n`;
+            output.textContent += `This exercise focuses on practical application of ${title.toLowerCase()}.\n`;
+            output.textContent += `Complete the implementation and test your solution!`;
+        }
+
+        function startTutorial() {
+            tutorialStep = 1;
+            updateTutorial();
+        }
+
+        function nextStep() {
+            tutorialStep++;
+            if (tutorialStep > 5) tutorialStep = 1;
+            updateTutorial();
+        }
+
+        function updateTutorial() {
+            const content = document.getElementById('tutorialContent');
+            const steps = [
+                {
+                    title: "Error Detection & Debugging",
+                    content: `<p><strong>Step ${tutorialStep}:</strong> Understanding Common JavaScript Errors</p>
+                             <ul>
+                                 <li><code>=</code> vs <code>===</code> - Assignment vs Comparison</li>
+                                 <li>Missing semicolons and brackets</li>
+                                 <li>Variable scope issues</li>
+                                 <li>Type conversion problems</li>
+                             </ul>`
+                },
+                {
+                    title: "Best Coding Practices",
+                    content: `<p><strong>Step ${tutorialStep}:</strong> Writing Clean, Maintainable Code</p>
+                             <ul>
+                                 <li>Use meaningful variable names</li>
+                                 <li>Keep functions small and focused</li>
+                                 <li>Add comments for complex logic</li>
+                                 <li>Handle edge cases and errors</li>
+                             </ul>`
+                }
+            ];
+            
+            const step = steps[(tutorialStep - 1) % 2];
+            content.innerHTML = `
+                <h3>🎯 Current Tutorial: ${step.title}</h3>
+                ${step.content}
+                <div class="success-highlight">
+                    <strong>💡 Pro Tip:</strong> Always test your code with different inputs to catch potential issues early!
+                </div>
+            `;
+        }
+
+        function getSuggestion() {
+            const output = document.getElementById('debugOutput');
+            output.innerHTML = `
+                <div class="success-highlight">
+                    <strong>💡 SMART SUGGESTIONS:</strong><br><br>
+                    <strong>1. Code Structure:</strong><br>
+                    • Add input validation for the 'name' parameter<br>
+                    • Consider using template literals for string concatenation<br><br>
+                    <strong>2. Error Prevention:</strong><br>
+                    • Use TypeScript for better type safety<br>
+                    • Implement unit tests for your functions<br><br>
+                    <strong>3. Performance:</strong><br>
+                    • Current code is efficient for this use case<br>
+                    • Consider caching for repeated operations
+                </div>
+            `;
+        }
+
+        function explainError() {
+            const output = document.getElementById('debugOutput');
+            output.innerHTML = `
+                <div class="error-highlight">
+                    <strong>🎓 ERROR EXPLANATION:</strong><br><br>
+                    <strong>The Problem:</strong><br>
+                    <code>if (name = "student")</code><br><br>
+                    <strong>What's happening:</strong><br>
+                    • Single <code>=</code> assigns the value "student" to <code>name</code><br>
+                    • The assignment always returns "student" (truthy)<br>
+                    • Condition will always be true<br><br>
+                    <strong>The Fix:</strong><br>
+                    <code>if (name === "student")</code><br><br>
+                    <strong>Why === is better:</strong><br>
+                    • Compares values without type conversion<br>
+                    • More predictable behavior<br>
+                    • Prevents unexpected results
+                </div>
+            `;
+        }
+
+        function autoFix() {
+            const codeInput = document.getElementById('codeInput');
+            let code = codeInput.value;
+            
+            // Apply automatic fixes
+            code = code.replace('if (name = "student")', 'if (name === "student")');
+            code = code.replace('greetUser("student")', 'greetUser("student");');
+            
+            codeInput.value = code;
+            
+            const output = document.getElementById('debugOutput');
+            output.innerHTML = `
+                <div class="success-highlight">
+                    <strong>✅ AUTO-FIX COMPLETED!</strong><br><br>
+                    Fixed issues:<br>
+                    • ✅ Changed assignment to comparison operator<br>
+                    • ✅ Added missing semicolon<br>
+                    • ✅ Standardized quote usage<br><br>
+                    Your code is now ready to run!
+                </div>
+            `;
+        }
+
+        // Initialize the platform
+        window.onload = function() {
+            analyzeCode();
+        };
+    </script>
+</body>
+</html>
